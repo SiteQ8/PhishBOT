@@ -23,6 +23,11 @@
 
 ---
 
+
+## Demo data
+
+Demo data: the screenshots in this README show sample results that only show how the tool works. The domains and scans in them are made up. A running instance shows its own scans.
+
 ## How It Works
 
 PhishBOT is built as three independent layers: a **detection engine**, a **REST API**, and two **client interfaces** (web dashboard + Telegram bot).
