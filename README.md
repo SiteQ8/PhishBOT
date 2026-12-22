@@ -76,7 +76,7 @@ Every sign adds points and the total stops at 100. From 35 the verdict is suspic
 
 Words are matched whole: the win in `window` and the now in `know` do not count. The points were different before 1.1.0, see the [changelog](CHANGELOG.md).
 
-The list starts with 18 phrases and the allowlist with 10 well known sites. Both are yours to change. A site on the allowlist covers every name under it: `example.com.kw` covers `portal.example.com.kw`.
+The list starts with 18 phrases and the allowlist with 10 well-known sites. Both are yours to change. A site on the allowlist covers every name under it: `example.com.kw` covers `portal.example.com.kw`.
 
 ## API
 
@@ -95,10 +95,10 @@ curl -X POST http://localhost:3001/api/scan \
   "verdict": "phishing",
   "score": 90,
   "signals": [
-    { "signal": "Suspicious TLD: .tk", "score": 25 },
-    { "signal": "Brand keyword \"paypal\" embedded in domain", "score": 30 },
-    { "signal": "Multi-hyphenated domain", "score": 15 },
-    { "signal": "Sensitive keyword in URL path", "score": 20 }
+    { "signal": "The ending .tk", "score": 25 },
+    { "signal": "The brand paypal inside a longer name", "score": 30 },
+    { "signal": "Many hyphens in the name", "score": 15 },
+    { "signal": "A word such as login or verify in the link", "score": 20 }
   ],
   "matchedKw": []
 }
@@ -138,7 +138,7 @@ Put the Telegram ids of the admins in `ADMIN_IDS`. When it is empty, anyone in t
 - A word joined to one the checker does not know, such as `loginxyz`, earns nothing. Read the reasons, not only the number.
 - The phrases and the text rules are in English. Add Arabic phrases to the list for messages in Arabic. They are also found inside a longer word, because Arabic joins و and ال to the word after them.
 - Every scan is kept in the log with the first 500 characters of the text. Tell the members of a chat before you add the bot to it.
-- The API and the dashboard have no sign in. Keep them on a network you trust.
+- The API and the dashboard have no sign-in. Keep them on a network you trust.
 - A verdict is a hint, not proof. Check with the sender by another way before you act on it.
 
 ## Tests

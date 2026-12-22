@@ -27,12 +27,12 @@ const limiter = rateLimit({
   max: 200,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { success: false, error: 'Too many requests, please try again later.' },
+  message: { success: false, error: 'Too many requests from this address. Wait 15 minutes and try again.' },
 });
 const scanLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 60,
-  message: { success: false, error: 'Scan rate limit exceeded.' },
+  message: { success: false, error: 'More than 60 scans in a minute. Wait a minute and try again.' },
 });
 
 app.use(limiter);

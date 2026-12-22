@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The reasons for a score are in plain words, the same in the API, the dashboard and the bot. A program that reads the old names of the signs has to be changed
+- When the API is silent or refuses a scan, the dashboard and the bot say so. They said that nothing suspicious was found
+
 ## 1.1.0, 22 December 2026
 
 Links and messages can score lower than before, because parts of words no longer count. Older scans in the log keep the score they had.

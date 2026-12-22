@@ -79,27 +79,27 @@ function hasWord(link, re) {
 }
 
 const URL_PATTERNS = [
-  { re: /@/,                                              signal: 'URL contains @ symbol',              score: 25 },
-  { re: /[a-z0-9-]{40,}/i,                               signal: 'Unusually long hostname/path',       score: 15 },
-  { re: /https?:\/\/[^/]*%[0-9a-f]{2}/i,                 signal: 'URL-encoded characters in hostname', score: 20 },
-  { re: /https?:\/\/[^/]+-[^/]+-[^/]+\./i,               signal: 'Multi-hyphenated domain',            score: 15 },
-  { re: /\.(php|asp|aspx|cfm|cgi)\?/i,                   signal: 'Server-side script with params',     score: 10 },
-  { re: /[а-яёА-ЯЁ\u0400-\u04FF]/,                       signal: 'Cyrillic characters (IDN homoglyph)', score: 35 },
-  { re: /[^\x00-\x7F]/,                                   signal: 'Non-ASCII characters in URL',        score: 20 },
+  { re: /@/,                                              signal: 'An @ sign in the link',              score: 25 },
+  { re: /[a-z0-9-]{40,}/i,                               signal: 'A very long part in the link',       score: 15 },
+  { re: /https?:\/\/[^/]*%[0-9a-f]{2}/i,                 signal: 'Encoded characters in the name of the host', score: 20 },
+  { re: /https?:\/\/[^/]+-[^/]+-[^/]+\./i,               signal: 'Many hyphens in the name',           score: 15 },
+  { re: /\.(php|asp|aspx|cfm|cgi)\?/i,                   signal: 'A server script with parameters',    score: 10 },
+  { re: /[а-яёА-ЯЁ\u0400-\u04FF]/,                       signal: 'Cyrillic letters in the link',       score: 35 },
+  { re: /[^\x00-\x7F]/,                                   signal: 'Letters outside ASCII in the link',  score: 20 },
 ];
 
 const TEXT_PATTERNS = [
   { re: /\burgent(ly)?\b.*\baction\b|\baction\b.*\brequired\b/i, signal: 'Presses for urgent action', score: 20 },
-  { re: /\byour accounts?\b.*\bsuspen(d|ded|sion)\b|\bsuspen(d|ded|sion)\b.*\baccounts?\b/i, signal: 'Account suspension threat', score: 25 },
+  { re: /\byour accounts?\b.*\bsuspen(d|ded|sion)\b|\bsuspen(d|ded|sion)\b.*\baccounts?\b/i, signal: 'Says the account is suspended', score: 25 },
   { re: /\bclick here\b.{0,20}\b(now|immediately)\b/i, signal: 'Presses for an immediate click', score: 20 },
-  { re: /\bpasswords?\b.*\bexpir(e|es|ed|y|ing|ation)\b|\bexpir(e|es|ed|y|ing|ation)\b.*\bpasswords?\b/i, signal: 'Password expiry lure', score: 25 },
+  { re: /\bpasswords?\b.*\bexpir(e|es|ed|y|ing|ation)\b|\bexpir(e|es|ed|y|ing|ation)\b.*\bpasswords?\b/i, signal: 'Says the password expires', score: 25 },
   { re: /\bsocial security\b|\bssn\b/i,       signal: 'Asks for a social security number', score: 35 },
-  { re: /\bcredit card\b.{0,20}\bnumbers?\b/i, signal: 'Credit card harvesting',     score: 35 },
-  { re: /\bbank(ing)?\b.*\bdetails\b|\brouting\b.*\bnumber\b/i, signal: 'Banking details request', score: 30 },
-  { re: /\byou( have|['’]ve)? won\b(?!['’]t)|\byou are selected\b/i, signal: 'Lottery / prize scam', score: 25 },
-  { re: /\b(confirm|verify)\b.*\bidentity\b/i, signal: 'Identity verification lure', score: 20 },
-  { re: /\bdear (customer|user|member|client)\b/i, signal: 'Generic salutation (no name)', score: 10 },
-  { re: /\b(login|sign.?in)\b.{0,30}\b(link|here|below)\b/i, signal: 'Login link prompt', score: 20 },
+  { re: /\bcredit card\b.{0,20}\bnumbers?\b/i, signal: 'Asks for a card number',     score: 35 },
+  { re: /\bbank(ing)?\b.*\bdetails\b|\brouting\b.*\bnumber\b/i, signal: 'Asks for bank details', score: 30 },
+  { re: /\byou( have|['’]ve)? won\b(?!['’]t)|\byou are selected\b/i, signal: 'Says you have won', score: 25 },
+  { re: /\b(confirm|verify)\b.*\bidentity\b/i, signal: 'Asks you to confirm who you are', score: 20 },
+  { re: /\bdear (customer|user|member|client)\b/i, signal: 'Dear customer, with no name', score: 10 },
+  { re: /\b(login|sign.?in)\b.{0,30}\b(link|here|below)\b/i, signal: 'Asks you to sign in through a link', score: 20 },
   { re: /\bdo not share\b.{0,20}\bpasswords?\b/i, signal: 'Reminder not to share the password', score: 10 },
 ];
 
@@ -127,7 +127,7 @@ function detect(input, inputType = 'auto') {
   if (type === 'url') {
     const { hostname } = safeParseDomain(input);
     if (onAllowlist(hostname)) {
-      return buildResult(input, type, 'clean', 0, [{ signal: 'Domain is in allowlist', score: 0 }], []);
+      return buildResult(input, type, 'clean', 0, [{ signal: 'The site is on the allowlist', score: 0 }], []);
     }
   }
 
@@ -138,7 +138,7 @@ function detect(input, inputType = 'auto') {
 
     // Suspicious TLD
     const tld = '.' + hostname.split('.').pop().toLowerCase();
-    if (SUSPICIOUS_TLDS.has(tld)) add(`Suspicious TLD: ${tld}`, 25);
+    if (SUSPICIOUS_TLDS.has(tld)) add(`The ending ${tld}`, 25);
 
     // Typosquatting, on what stands before the ending (.com, .com.kw)
     const bare     = hostname.replace(/^www\./, '');
@@ -147,13 +147,13 @@ function detect(input, inputType = 'auto') {
     const branded  = namePart.replace(ORDINARY, '');
     for (const brand of BRAND_DOMAINS) {
       if (namePart !== brand && branded.includes(brand)) {
-        add(`Brand keyword "${brand}" embedded in domain`, 30);
+        add(`The brand ${brand} inside a longer name`, 30);
         break;
       }
       // Two letters away from ebay is any short word, so a short brand allows one
       const dist = levenshtein(namePart, brand);
       if (dist > 0 && dist <= (brand.length > 5 ? 2 : 1) && namePart.length > 3) {
-        add(`Possible typosquat of "${brand}" (edit dist: ${dist})`, 35);
+        add(`${dist === 1 ? 'One letter' : 'Two letters'} away from the brand ${brand}`, 35);
         break;
       }
     }
@@ -161,15 +161,15 @@ function detect(input, inputType = 'auto') {
     // Subdomain depth, above the site itself
     const site = getDomain(hostname);
     const subdomains = site ? hostname.split('.').length - site.split('.').length : 0;
-    if (subdomains >= 3) add(`Deep subdomain nesting (${subdomains} levels)`, 15);
+    if (subdomains >= 3) add(`${subdomains} levels of subdomain`, 15);
 
-    if (/\d{1,3}(\.\d{1,3}){3}/.test(hostname)) add('IP address used as host', 30);
+    if (/\d{1,3}(\.\d{1,3}){3}/.test(hostname)) add('An IP address where a name should be', 30);
 
     for (const { re, signal, score: pts } of URL_PATTERNS) if (re.test(full)) add(signal, pts);
 
-    if (hasWord(full, IS_SENSITIVE)) add('Sensitive keyword in URL path', 20);
-    if (hasWord(full, IS_LURE)) add('Scam lure keyword in URL', 15);
-    if (SHORTENERS.has(site)) add('URL shortener detected', 15);
+    if (hasWord(full, IS_SENSITIVE)) add('A word such as login or verify in the link', 20);
+    if (hasWord(full, IS_LURE)) add('A word such as prize or gift in the link', 15);
+    if (SHORTENERS.has(site)) add('A link shortener', 15);
   }
 
   // ── 3. Text / email body analysis ─────────────────────────────────────
@@ -187,7 +187,7 @@ function detect(input, inputType = 'auto') {
     for (const u of urls.slice(0, 5)) {
       const pts = Math.round(detect(u, 'url').score * 0.6);
       if (pts > 0) {
-        signals.push({ signal: `Embedded URL flagged: ${u.slice(0, 60)}`, score: pts });
+        signals.push({ signal: `The link inside it: ${u.slice(0, 60)}`, score: pts });
         score += pts;
       }
     }
@@ -202,7 +202,7 @@ function detect(input, inputType = 'auto') {
     if (hasPhrase(lower, keyword.toLowerCase())) {
       matchedKw.push(keyword);
       const pts = sevScore[severity] || 20;
-      signals.push({ signal: `Keyword match: "${keyword}" [${severity}]`, score: pts });
+      signals.push({ signal: `“${keyword}” from your own list, ${severity}`, score: pts });
       score += pts;
       db.prepare('UPDATE keywords SET hits = hits + 1 WHERE id = ?').run(id);
     }

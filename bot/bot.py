@@ -79,7 +79,7 @@ async def api_add_keyword(keyword: str, category: str = 'general', severity: str
         log.error(f'Keyword API error: {e}')
         return None
 
-async def api_list_keywords(limit: int = 20) -> list:
+async def api_list_keywords(limit: int = 20) -> list | None:
     try:
         async with aiohttp.ClientSession() as session:
             async with session.get(
@@ -87,10 +87,10 @@ async def api_list_keywords(limit: int = 20) -> list:
                 timeout=aiohttp.ClientTimeout(total=10)
             ) as r:
                 data = await r.json()
-                return data.get('keywords', [])[:limit]
+                return data['keywords'][:limit]
     except Exception as e:
         log.error(f'Keyword list error: {e}')
-        return []
+        return None
 
 async def api_summary() -> dict | None:
     try:
@@ -134,7 +134,7 @@ async def cmd_scan(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 async def cmd_stats(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     summary = await api_summary()
-    if not summary:
+    if not summary or not summary.get('success'):
         await update.message.reply_text('The statistics did not arrive. Is the API running?')
         return
 
@@ -155,13 +155,16 @@ async def cmd_stats(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 async def cmd_keywords(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     keywords = await api_list_keywords(25)
+    if keywords is None:
+        await update.message.reply_text('The list did not arrive. Is the API running?')
+        return
     if not keywords:
         await update.message.reply_text('The list is empty.')
         return
 
     lines = ['*Phrases, the 25 seen most*\n']
     for kw in keywords:
-        lines.append(f"`{kw['keyword']}`: {kw['severity']}, {kw['category']}, seen {kw['hits']} times")
+        lines.append(f"`{kw['keyword']}`: {kw['severity']}, {kw['category']}, seen {kw['hits']} {'time' if kw['hits'] == 1 else 'times'}")
 
     await update.message.reply_text('\n'.join(lines), parse_mode='Markdown')
 
@@ -184,7 +187,7 @@ async def cmd_addkeyword(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     severity = ctx.args[2] if len(ctx.args) > 2 else 'medium'
 
     result = await api_add_keyword(keyword, category, severity)
-    if not result:
+    if not result or not result.get('success'):
         await update.message.reply_text('The API did not answer, so nothing was added.')
         return
 
@@ -219,8 +222,9 @@ async def _do_scan(update: Update, input_text: str, input_type: str, source: str
     msg = await update.message.reply_text('Checking…', parse_mode='Markdown')
 
     result = await api_scan(input_text, input_type, source)
-    if not result:
-        await msg.edit_text('The check failed because the API does not answer.')
+    if not result or not result.get('success'):
+        why = (result or {}).get('error') or 'The API does not answer.'
+        await msg.edit_text(f'Nothing was checked. {why}')
         return
 
     verdict   = result.get('verdict', 'unknown')
@@ -244,7 +248,7 @@ async def _do_scan(update: Update, input_text: str, input_type: str, source: str
     keyboard = None
     if verdict in ('suspicious', 'phishing'):
         keyboard = InlineKeyboardMarkup([[
-            InlineKeyboardButton('Full report', callback_data=f'report:{scan_id}'),
+            InlineKeyboardButton('Find it in the log', callback_data=f'report:{scan_id}'),
             InlineKeyboardButton('Mark as safe', callback_data=f'safe:{scan_id}'),
         ]])
 

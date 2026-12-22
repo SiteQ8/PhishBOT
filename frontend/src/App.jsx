@@ -10,8 +10,15 @@ const COLOUR = { phishing: '#b4234a', suspicious: '#8a5a00', line: '#ddd2e8', so
 // The API writes the time in UTC, as 2026-12-22 16:19:32
 const when = (t) => new Date(t.replace(' ', 'T') + 'Z').toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 
-const apiFetch = (path, opts = {}) =>
-  fetch(`${API}${path}`, { headers: { 'Content-Type': 'application/json' }, ...opts }).then(r => r.json());
+// What the API says when it refuses, or null when it does not answer at all
+class Refused extends Error {}
+const refusal = (err) => (err instanceof Refused ? err.message : null);
+
+const apiFetch = async (path, opts = {}) => {
+  const data = await fetch(`${API}${path}`, { headers: { 'Content-Type': 'application/json' }, ...opts }).then(r => r.json());
+  if (!data.success) throw new Refused(data.error);
+  return data;
+};
 
 function Verdict({ verdict, score }) {
   return <span className={`verdict ${verdict}`}>{WORD[verdict] || verdict} <span>{score}</span></span>;
@@ -33,14 +40,18 @@ function Scanner() {
   const [type, setType]       = useState('auto');
   const [result, setResult]   = useState(null);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed]   = useState('');
 
   async function scan(e) {
     e.preventDefault();
     if (!input.trim()) return;
     setLoading(true);
     setResult(null);
+    setFailed('');
     try {
       setResult(await apiFetch('/api/scan', { method: 'POST', body: JSON.stringify({ input: input.trim(), type }) }));
+    } catch (err) {
+      setFailed(`Nothing was checked. ${refusal(err) || 'The API does not answer.'}`);
     } finally {
       setLoading(false);
     }
@@ -58,9 +69,11 @@ function Scanner() {
             </label>
           ))}
         </fieldset>
-        <textarea aria-label="Link or message" value={input} onChange={e => setInput(e.target.value)} placeholder="Paste a link, or the text of a message or an email" />
+        <textarea dir="auto" aria-label="Link or message" value={input} onChange={e => setInput(e.target.value)} placeholder="Paste a link, or the text of a message or an email" />
         <button className="btn" disabled={loading || !input.trim()}>{loading ? 'Checking…' : 'Check it'}</button>
       </form>
+
+      {failed && <p className="said phishing" role="alert">{failed}</p>}
 
       {result && (
         <section className={`panel result ${result.verdict}`} aria-live="polite">
@@ -88,12 +101,19 @@ function Keywords() {
   const [newKw, setNewKw]       = useState({ keyword: '', category: 'general', severity: 'medium' });
   const [adding, setAdding]     = useState(false);
   const [msg, setMsg]           = useState(null);
+  const [failed, setFailed]     = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     const qs = search ? `?search=${encodeURIComponent(search)}` : '';
-    const data = await apiFetch(`/api/keywords${qs}`);
-    setKeywords(data.keywords || []);
+    try {
+      const data = await apiFetch(`/api/keywords${qs}`);
+      setKeywords(data.keywords);
+      setFailed(false);
+    } catch {
+      setKeywords([]);
+      setFailed(true);
+    }
     setLoading(false);
   }, [search]);
 
@@ -103,21 +123,26 @@ function Keywords() {
     e.preventDefault();
     if (!newKw.keyword.trim()) return;
     setAdding(true);
-    const data = await apiFetch('/api/keywords', { method: 'POST', body: JSON.stringify(newKw) });
-    setAdding(false);
-    if (data.success) {
+    try {
+      const data = await apiFetch('/api/keywords', { method: 'POST', body: JSON.stringify(newKw) });
       setMsg({ kind: 'clean', text: data.added ? `Added “${newKw.keyword}”` : `“${newKw.keyword}” is already in the list` });
       setNewKw({ keyword: '', category: 'general', severity: 'medium' });
       load();
-    } else {
-      setMsg({ kind: 'phishing', text: data.error || 'It was not added' });
+    } catch (err) {
+      setMsg({ kind: 'phishing', text: `It was not added. ${refusal(err) || 'The API does not answer.'}` });
     }
-    setTimeout(() => setMsg(null), 3000);
+    setAdding(false);
+    setTimeout(() => setMsg(null), 5000);
   }
 
   async function deleteKw(id) {
-    await apiFetch(`/api/keywords/${id}`, { method: 'DELETE' });
-    setKeywords(prev => prev.filter(k => k.id !== id));
+    try {
+      await apiFetch(`/api/keywords/${id}`, { method: 'DELETE' });
+      setKeywords(prev => prev.filter(k => k.id !== id));
+    } catch (err) {
+      setMsg({ kind: 'phishing', text: `It was not deleted. ${refusal(err) || 'The API does not answer.'}` });
+      setTimeout(() => setMsg(null), 5000);
+    }
   }
 
   return (
@@ -125,11 +150,11 @@ function Keywords() {
       <form className="add" onSubmit={addKeyword}>
         <h2>Add a phrase</h2>
         <label>Phrase
-          <input type="text" value={newKw.keyword} onChange={e => setNewKw(p => ({ ...p, keyword: e.target.value }))} />
+          <input type="text" dir="auto" value={newKw.keyword} onChange={e => setNewKw(p => ({ ...p, keyword: e.target.value }))} />
         </label>
         <label>Category
           <select value={newKw.category} onChange={e => setNewKw(p => ({ ...p, category: e.target.value }))}>
-            {['general', 'credential', 'urgency', 'financial', 'brand-abuse', 'scam'].map(c => <option key={c}>{c}</option>)}
+            {['general', 'credential', 'urgency', 'financial', 'brand-abuse', 'scam'].map(c => <option key={c} value={c}>{c.replace('-', ' ')}</option>)}
           </select>
         </label>
         <label>Weight
@@ -142,17 +167,17 @@ function Keywords() {
       {msg && <p className={`said ${msg.kind}`} role="status">{msg.text}</p>}
 
       <div className="listhead">
-        <h2>{keywords.length} {keywords.length === 1 ? 'phrase' : 'phrases'}</h2>
-        <input type="search" aria-label="Search the phrases" placeholder="Search" value={search} onChange={e => setSearch(e.target.value)} />
+        <h2>{failed ? 'Your phrases' : `${keywords.length} ${keywords.length === 1 ? 'phrase' : 'phrases'}`}</h2>
+        <input type="search" dir="auto" aria-label="Search the phrases" placeholder="Search" value={search} onChange={e => setSearch(e.target.value)} />
       </div>
-      {loading ? <p className="empty">Loading…</p> : keywords.length === 0 ? <p className="empty">No phrase matches.</p> : (
+      {loading ? <p className="empty">Loading…</p> : failed ? <p className="empty">The phrases did not arrive.</p> : keywords.length === 0 ? <p className="empty">{search ? 'No phrase matches.' : 'The list is empty.'}</p> : (
         <div className="scroll">
-          <table>
+          <table className="phrases">
             <thead><tr><th>Phrase</th><th>Category</th><th>Weight</th><th className="r">Seen</th><th /></tr></thead>
             <tbody>
               {keywords.map(kw => (
                 <tr key={kw.id}>
-                  <td>{kw.keyword}</td><td>{kw.category}</td><td>{kw.severity}</td><td className="r">{kw.hits}</td>
+                  <td><bdi>{kw.keyword}</bdi></td><td>{kw.category.replace('-', ' ')}</td><td>{kw.severity}</td><td className="r"><span className="short">seen </span>{kw.hits}</td>
                   <td className="r"><button className="link" onClick={() => deleteKw(kw.id)} aria-label={`Delete ${kw.keyword}`}>Delete</button></td>
                 </tr>
               ))}
@@ -168,8 +193,9 @@ function Keywords() {
 
 function Dashboard() {
   const [summary, setSummary] = useState(null);
-  useEffect(() => { apiFetch('/api/logs/summary').then(setSummary).catch(() => {}); }, []);
-  if (!summary) return <p className="empty">Loading…</p>;
+  const [failed, setFailed]   = useState(false);
+  useEffect(() => { apiFetch('/api/logs/summary').then(setSummary).catch(() => setFailed(true)); }, []);
+  if (!summary) return <p className="empty">{failed ? 'The figures did not arrive.' : 'Loading…'}</p>;
 
   const count = v => (summary.verdicts || []).find(x => x.verdict === v)?.count || 0;
   const n = { phishing: count('phishing'), suspicious: count('suspicious'), clean: count('clean') };
@@ -208,7 +234,7 @@ function Dashboard() {
           <h2>Phrases seen most</h2>
           {!(summary.topKeywords || []).some(k => k.hits) ? <p className="empty">None yet.</p> : (
             <ul className="rows">
-              {summary.topKeywords.filter(k => k.hits).slice(0, 6).map(k => <li key={k.keyword}><span className="what">{k.keyword}</span><span className="num">{k.hits}</span></li>)}
+              {summary.topKeywords.filter(k => k.hits).slice(0, 6).map(k => <li key={k.keyword}><span className="what" dir="auto">{k.keyword}</span><span className="num">{k.hits}</span></li>)}
             </ul>
           )}
         </section>
@@ -216,9 +242,9 @@ function Dashboard() {
         <section className="block" style={{ gridColumn: '1 / -1' }}>
           <h2>Latest scans</h2>
           {!(summary.recentScans || []).length ? <p className="empty">Nothing scanned yet. Open Scan and paste a link.</p> : (
-            <ul className="rows">
+            <ul className="rows latest">
               {summary.recentScans.map(s => (
-                <li key={s.id}><Verdict verdict={s.verdict} score={s.score} /><span className="what" style={{ flex: 1 }}>{s.input}</span></li>
+                <li key={s.id}><Verdict verdict={s.verdict} score={s.score} /><span className="what" dir="auto">{s.input}</span></li>
               ))}
             </ul>
           )}
@@ -237,13 +263,21 @@ function Logs() {
   const [total, setTotal]       = useState(0);
   const [verdict, setVerdict]   = useState('');
   const [expanded, setExpanded] = useState(null);
+  const [failed, setFailed]     = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     const qs = [`page=${page}`, 'limit=15', verdict ? `verdict=${verdict}` : ''].filter(Boolean).join('&');
-    const data = await apiFetch(`/api/logs?${qs}`);
-    setLogs(data.logs || []);
-    setTotal(data.total || 0);
+    try {
+      const data = await apiFetch(`/api/logs?${qs}`);
+      setLogs(data.logs);
+      setTotal(data.total);
+      setFailed(false);
+    } catch {
+      setLogs([]);
+      setTotal(0);
+      setFailed(true);
+    }
     setLoading(false);
   }, [page, verdict]);
 
@@ -256,16 +290,16 @@ function Logs() {
           <button key={v} className={verdict === v ? 'on' : ''} aria-pressed={verdict === v} onClick={() => { setVerdict(v); setPage(1); }}>{WORD[v] || 'All'}</button>
         ))}
       </div>
-      {loading ? <p className="empty">Loading…</p> : logs.length === 0 ? <p className="empty">No scan here yet.</p> : (
+      {loading ? <p className="empty">Loading…</p> : failed ? <p className="empty">The log did not arrive.</p> : logs.length === 0 ? <p className="empty">No scan here yet.</p> : (
         <ul className="rows log">
           {logs.map(log => (
             <li key={log.id}>
               <button className="open" aria-expanded={expanded === log.id} onClick={() => setExpanded(expanded === log.id ? null : log.id)}>
                 <Verdict verdict={log.verdict} score={log.score} />
-                <span className="what">{log.input}</span>
+                <span className="what" dir="auto">{log.input}</span>
                 <span className="num">{when(log.scanned_at)}</span>
               </button>
-              {expanded === log.id && <div className="more"><p>{log.input}</p><Signals list={log.signals} /></div>}
+              {expanded === log.id && <div className="more"><p dir="auto">{log.input}</p><Signals list={log.signals} /></div>}
             </li>
           ))}
         </ul>
