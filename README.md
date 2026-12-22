@@ -1,302 +1,181 @@
+<!-- logo -->
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="about/logo-dark.svg">
+    <img src="about/logo.svg" height="84" alt="PhishBOT">
+  </picture>
+</p>
+<!-- /logo -->
+
 # PhishBOT
 
-> **Real-time phishing detection platform**, REST API engine, React dashboard, and Telegram bot. Built by [Ali AlEnezi](https://github.com/SiteQ8).
+PhishBOT checks a link, a message or the text of an email for phishing and says how suspicious it is, with the reasons. It has a REST API that does the work, a web dashboard and a Telegram bot that use it.
 
----
+It is for a small security team that wants its own checker: the rules are in one file, the phrases are in your own database, and what you paste into the dashboard stays on your server.
 
-## Screenshots
+## Run it
 
-### Dashboard: Live Detection Overview
-![Dashboard](docs/screenshots/01-dashboard.png)
-
-### Scanner: Analyse URLs, Emails & Text
-![Scanner](docs/screenshots/02-scanner.png)
-
-### Keywords: Threat Intelligence Management
-![Keywords](docs/screenshots/03-keywords.png)
-
-### Logs: Full Scan History
-![Logs](docs/screenshots/04-logs.png)
-
-### Telegram Bot: In-Chat Detection
-![Telegram Bot](docs/screenshots/05-telegram-bot.png)
-
----
-
-
-## Demo data
-
-Demo data: the screenshots in this README show sample results that only show how the tool works. The domains and scans in them are made up. A running instance shows its own scans.
-
-## How It Works
-
-PhishBOT is built as three independent layers: a **detection engine**, a **REST API**, and two **client interfaces** (web dashboard + Telegram bot).
-
-### Detection Engine (`backend/detector.js`)
-
-Every scan passes through 5 sequential analysis layers, each contributing a numeric score. The final score determines the verdict.
-
-```
-Input (URL / Text / Email)
-        │
-        ▼
-┌───────────────────────────┐
-│  1. Allowlist Check        │  ← Trusted domains bypass all checks
-├───────────────────────────┤
-│  2. URL Structural         │  ← IP hosting, TLD, encoding, shorteners
-│     Analysis               │    homograph attacks, subdomain depth
-├───────────────────────────┤
-│  3. Brand Impersonation    │  ← Levenshtein distance typosquat detection
-│     (Typosquat Detection)  │    against 20+ major brands
-├───────────────────────────┤
-│  4. Text / Email Heuristics│  ← Urgency patterns, credential harvesting,
-│                             │    generic salutations, embedded URLs
-├───────────────────────────┤
-│  5. Keyword DB Matching    │  ← User-managed keyword list with
-│                             │    configurable severity weights
-└───────────────────────────┘
-        │
-        ▼
-   Score 0–100
-        │
-   ┌────┴─────────────────────────┐
-   │  0–34   →  ✅ CLEAN          │
-   │  35–69  →  ⚠  SUSPICIOUS     │
-   │  70+    →  🚨 PHISHING       │
-   └─────────────────────────────┘
-```
-
-#### Scoring Table
-
-| Detection Layer         | Signal Example                          | Points  |
-|-------------------------|-----------------------------------------|---------|
-| Suspicious TLD          | `.tk`, `.xyz`, `.gq`, `.ml`             | +25     |
-| Brand typosquat         | `paypa1.com`, `gooogle.tk`              | +30-35  |
-| IP address host         | `http://192.168.1.1/login`              | +30     |
-| URL contains `@`        | `http://user@evil.com`                  | +25     |
-| URL-encoded hostname    | `http://evil%2Ecom`                     | +20     |
-| Sensitive path keyword  | `/verify`, `/login`, `/secure`          | +20     |
-| Deep subdomains (3+)    | `a.b.c.evil.tk`                         | +15     |
-| URL shortener           | `bit.ly`, `tinyurl.com`                 | +15     |
-| Cyrillic/IDN homoglyph  | `paypal.com` with Cyrillic chars        | +35     |
-| Keyword (critical)      | `update your banking`                   | +45     |
-| Keyword (high)          | `verify your account`                   | +30     |
-| Keyword (medium)        | `wire transfer`                         | +20     |
-| Keyword (low)           | `limited time offer`                    | +10     |
-| Urgency language        | `urgent action required`                | +20     |
-| Account suspension      | `your account has been suspended`       | +25     |
-| SSN request             | `social security number`                | +35     |
-| Credit card harvesting  | `credit card number`                    | +35     |
-
----
-
-## Dashboard UI: Tab-by-Tab Guide
-
-The React dashboard runs at `http://localhost:3000` and has 4 tabs.
-
-### 1. Dashboard Tab
-
-Real-time health check of your detection activity.
-
-| Widget               | What it shows                                                |
-|----------------------|--------------------------------------------------------------|
-| **Stat boxes** (top) | Total scans, Phishing count, Suspicious count, Clean count   |
-| **Area chart**       | Day-by-day phishing vs suspicious detections (last 14 days)  |
-| **Pie chart**        | Verdict distribution as proportional breakdown               |
-| **Top Keywords**     | The 10 keywords most frequently matched, by hit count        |
-| **Recent Scans**     | Last 5 scan results with input preview and verdict badge     |
-| **API Status dot**   | Green = backend reachable, Red = offline                     |
-
-### 2. Scanner Tab
-
-The interactive analysis tool. Supports three input modes:
-
-| Mode    | Description                                              |
-|---------|----------------------------------------------------------|
-| `auto`  | Auto-detects URL vs text based on content                |
-| `url`   | Forces URL structural analysis (best for single links)   |
-| `text`  | Analyses raw text or email body content                  |
-| `email` | Same as text, optimised for email body patterns          |
-
-After scanning, the result panel shows:
-- **Verdict badge**: colour-coded CLEAN / SUSPICIOUS / PHISHING
-- **Threat Score bar**: visual 0-100 risk meter
-- **Threat Signals**: each detection with its point contribution (🔴 high / 🟡 medium / 🟢 low)
-- **Matched Keywords**: keywords from your database found in the input
-
-### 3. Keywords Tab
-
-Your threat intelligence library. Add, search, and delete keywords that the engine uses for matching.
-
-**Categories:** `credential` · `urgency` · `financial` · `brand-abuse` · `scam` · `general`
-
-**Severity levels** and their scoring impact:
-
-| Severity   | Points Added |
-|------------|-------------|
-| `low`      | +10          |
-| `medium`   | +20          |
-| `high`     | +30          |
-| `critical` | +45          |
-
-The **Hits** counter tracks how many times each keyword triggered, letting you identify active threat patterns.
-
-### 4. Logs Tab
-
-Full audit trail of every scan. Filter by verdict, expand any row to see the full signal breakdown for that scan, and paginate through history.
-
----
-
-## Telegram Bot
-
-Connects to your backend API and scans in real time inside any Telegram chat.
-
-### Commands
-
-| Command                             | Who         | Description                          |
-|-------------------------------------|-------------|--------------------------------------|
-| `/start`                            | Everyone    | Introduction and command list        |
-| `/scan <url or text>`               | Everyone    | Manually scan an input               |
-| `/stats`                            | Everyone    | Current detection statistics         |
-| `/keywords`                         | Everyone    | List top 25 active keywords          |
-| `/addkeyword <kw> [category] [sev]` | Admins only | Add a keyword to the database        |
-| `/help`                             | Everyone    | Show help                            |
-
-### Auto-Scan Mode
-
-When `AUTO_SCAN=true` (default), the bot automatically scans every message:
-- Messages containing a URL → URL structural analysis
-- Messages longer than 30 characters → text heuristic analysis
-
-For phishing/suspicious results, inline buttons appear:
-- **Full Report**: reference the scan ID in the web dashboard
-- **Mark Safe**: dismiss the alert
-
----
-
-## Architecture
-
-```
-PhishBOT/
-├── backend/
-│   ├── server.js         Express entry point, middleware, rate limiting
-│   ├── db.js             SQLite schema, seed keywords, seed allowlist
-│   ├── detector.js       Core detection engine
-│   └── routes/
-│       ├── scan.js       POST /api/scan, POST /api/scan/bulk
-│       ├── keywords.js   GET/POST/PATCH/DELETE /api/keywords
-│       ├── logs.js       GET /api/logs, GET /api/logs/summary
-│       └── allowlist.js  GET/POST/DELETE /api/allowlist
-├── frontend/src/App.jsx  React dashboard (4 tabs)
-├── bot/bot.py            Telegram bot (python-telegram-bot v21)
-├── docs/screenshots/     UI screenshots
-├── docker-compose.yml    Full-stack deployment
-└── .env.example          Configuration template
-```
-
----
-
-## Quick Start
-
-### Backend API
+**The API**, with Node.js 20 or later:
 
 ```bash
-cd backend && npm install && node server.js
-# → http://localhost:3001
+git clone https://github.com/SiteQ8/PhishBOT.git
+cd PhishBOT/backend
+npm install
+node server.js          # http://localhost:3001
 ```
 
-### React Dashboard
+**The dashboard**, in a second terminal:
 
 ```bash
-cd frontend && npm install && npm start
-# → http://localhost:3000
+cd PhishBOT/frontend
+npm install
+npm start               # http://localhost:3000
 ```
 
-### Telegram Bot
+**The Telegram bot**, after you create one with @BotFather and have its token:
 
 ```bash
-cp .env.example .env           # Edit: set TELEGRAM_TOKEN
-cd bot && pip install -r requirements.txt
-TELEGRAM_TOKEN=xxx API_BASE_URL=http://localhost:3001 python bot.py
+cd PhishBOT/bot
+pip install -r requirements.txt
+TELEGRAM_TOKEN=your-token API_BASE_URL=http://localhost:3001 python bot.py
 ```
 
-### Docker (all-in-one)
+**Everything with Docker:**
 
 ```bash
 cp .env.example .env
-docker-compose up -d                        # API + Frontend
-docker-compose --profile telegram up -d    # + Telegram bot
+docker compose up -d                        # API and dashboard
+docker compose --profile telegram up -d     # and the bot
 ```
 
----
+## What it looks for
 
-## API Reference
+Every sign adds points and the total stops at 100. From 35 the verdict is suspicious, from 70 it is phishing. A link whose site is on the allowlist is clean at once.
 
-### Scan
+| In | Sign | Points |
+|---|---|---|
+| Link | The name is one or two letters away from one of 20 brands, such as `gooogle.tk` | 35 |
+| Link | The brand is written inside a longer name | 30 |
+| Link | Cyrillic letters in the link, and 20 more for any letter outside ASCII | 35 |
+| Link | An IP address where a name should be | 30 |
+| Link | One of 17 endings such as .tk, .top and .xyz | 25 |
+| Link | An @ sign in the link | 25 |
+| Link | login, account, verify, secure or update in the link | 20 |
+| Link | Encoded characters in the name of the host | 20 |
+| Link | Three levels of subdomain or more, many hyphens, a very long part, a link shortener, or a word such as prize | 15 each |
+| Link | A server script with parameters, such as `.php?` | 10 |
+| Text | Asks for a card number or a social security number | 35 |
+| Text | Asks for bank details | 30 |
+| Text | Says the account is suspended, the password expires, or you have won | 25 |
+| Text | Presses you to act, to click now, to sign in here or to confirm who you are | 20 |
+| Text | Dear customer with no name, or a reminder not to share the password | 10 |
+| Text | A link inside the message, up to five of them | 60% of the score of the link |
+| Both | A phrase from your own list, by its weight: low, medium, high or critical | 10, 20, 30 or 45 |
 
-```http
-POST /api/scan
-{ "input": "https://paypa1-secure.verify-login.tk", "type": "auto" }
+The list starts with 18 phrases and the allowlist with 10 well known sites. Both are yours to change.
+
+## API
+
+```bash
+curl -X POST http://localhost:3001/api/scan \
+  -H "Content-Type: application/json" \
+  -d '{"input": "https://paypal-account-verify.tk/login", "type": "auto"}'
 ```
 
 ```json
 {
+  "success": true,
+  "id": "c81d4e2e-bcf2-4b1a-9b3e-0d6f5c2a7e11",
+  "input": "https://paypal-account-verify.tk/login",
+  "inputType": "url",
   "verdict": "phishing",
-  "score": 85,
+  "score": 90,
   "signals": [
+    { "signal": "Suspicious TLD: .tk", "score": 25 },
     { "signal": "Brand keyword \"paypal\" embedded in domain", "score": 30 },
-    { "signal": "Suspicious TLD: .tk", "score": 25 }
+    { "signal": "Multi-hyphenated domain", "score": 15 },
+    { "signal": "Sensitive keyword in URL path", "score": 20 }
   ],
-  "matchedKw": ["verify your account"]
+  "matchedKw": []
 }
 ```
 
-### Keywords
+`type` is `auto`, `url`, `text` or `email`.
 
-```http
-POST /api/keywords
-{ "keyword": "verify your banking", "category": "financial", "severity": "critical" }
-```
+| Method | Path | What it does |
+|---|---|---|
+| `POST` | `/api/scan` | Checks one link or text |
+| `POST` | `/api/scan/bulk` | Checks up to 50 in one call, in `inputs` |
+| `GET` `POST` | `/api/keywords` | Lists the phrases, or adds one or many |
+| `PATCH` `DELETE` | `/api/keywords/:id` | Changes the weight or category of a phrase, or deletes it |
+| `GET` | `/api/logs`, `/api/logs/summary` | Past scans, by page and verdict, and the figures of the dashboard |
+| `GET` `POST` | `/api/allowlist` | Lists the allowed sites, or adds one |
+| `DELETE` | `/api/allowlist/:id` | Takes a site off the allowlist |
+| `GET` | `/api/health` | Says whether the API is up |
 
-Bulk add:
-```http
-POST /api/keywords
-{ "keywords": [{ "keyword": "reset your pin", "severity": "high" }] }
-```
+One address can make 200 requests in 15 minutes and 60 scans in a minute.
 
-### All Endpoints
+## Telegram bot
 
-| Method   | Endpoint             | Description             |
-|----------|----------------------|-------------------------|
-| POST     | /api/scan            | Scan single input       |
-| POST     | /api/scan/bulk       | Scan up to 50 inputs    |
-| GET      | /api/keywords        | List keywords           |
-| POST     | /api/keywords        | Add keyword(s)          |
-| PATCH    | /api/keywords/:id    | Update severity/category|
-| DELETE   | /api/keywords/:id    | Delete keyword          |
-| GET      | /api/logs            | Paginated scan logs     |
-| GET      | /api/logs/summary    | Dashboard stats         |
-| POST     | /api/allowlist       | Add trusted domain      |
-| GET      | /api/health          | Health check            |
+The bot checks messages as they arrive: the first link in a message, or the text when it is longer than 30 characters. Set `AUTO_SCAN=false` to have it answer only to commands.
 
----
+| Command | What it does |
+|---|---|
+| `/scan <link or text>` | Checks one thing |
+| `/stats` | Shows what has been found so far |
+| `/keywords` | Lists the 25 phrases seen most |
+| `/addkeyword <word> [category] [weight]` | Adds one word, admins only |
+| `/help` | Lists the commands |
 
-## Security Features
+Put the Telegram ids of the admins in `ADMIN_IDS`. When it is empty, anyone in the chat can add a word.
 
-- Rate limiting: 200 req/15 min global, 60 req/min on scan endpoint
-- Helmet.js: HTTP security headers (CSP, HSTS, X-Frame-Options)
-- CORS control: configurable via `ALLOWED_ORIGIN`
-- Input sanitization: stripped and length-capped before processing
-- Allowlist bypass: trusted domains skip detection to reduce false positives
+## Limits
 
----
+- The rules match pieces of words, so `window` earns the points of `win`. Read the reasons, not only the number.
+- The allowlist compares the last two parts of a name, so it cannot hold a site under `.com.kw`, `.gov.kw` or `.co.uk` yet.
+- The phrases and the text rules are in English. Add Arabic phrases to the list for messages in Arabic.
+- Every scan is kept in the log with the first 500 characters of the text. Tell the members of a chat before you add the bot to it.
+- The API and the dashboard have no sign in. Keep them on a network you trust.
+- A verdict is a hint, not proof. Check with the sender by another way before you act on it.
 
-## Author
+<!-- about -->
+## The author and the book
 
-**Ali AlEnezi**, [@SiteQ8](https://github.com/SiteQ8)
+<a href="https://cyberingulf.3li.info/"><img src="about/books-en.webp" width="360" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
 
-Kuwait-based cybersecurity practitioner focused on security architecture, compliance frameworks, and offensive security tooling.
+PhishBOT is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
 
----
+Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). The list of phrases grows with every new lure, and the phrases it counts most are the ones chosen as examples in the awareness chapter. It adds:
 
-*PhishBOT is an open-source defensive security tool. Use responsibly.*
+- The signs of a phishing message, each with its weight (chapter 2, Threat Actors and Landmark Incidents)
+- An example of an automatic check that a small organisation runs on its own server (chapter 19, Security Operations, Threat Intelligence and Incident Response)
+- The phrases of urgency and threat that keep coming back in these messages (chapter 21, People, Culture and Workforce)
+
+<br clear="both">
+
+<div dir="rtl">
+
+## عن الأداة والكتاب
+
+<a href="https://gulfcyber.3li.info/"><img src="about/books-ar.webp" width="360" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
+
+أداة تفحص الرابط أو الرسالة وتبين درجة الاشتباه وأسبابها، ولها واجهة برمجية ولوحة متابعة وبوت في تيليجرام.
+
+أعدها [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات يقود هندسة الأمن في إحدى كبرى المؤسسات المالية في الكويت، ويرأس لجانا لمخاطر الأمن السيبراني في القطاع المالي في الكويت والخليج العربي.
+
+تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
+
+قائمة العبارات تكبر مع كل رسالة احتيالية جديدة، والعبارات التي يزيد ظهورها فيها هي التي تختار للأمثلة في فصل التوعية.
+
+- علامات الرسالة الاحتيالية ووزن كل علامة (الفصل 2، التهديدات والمهاجمون)
+- مثال على فحص آلي تشغله جهة صغيرة على خادمها (الفصل 14، مراقبة الأمن والعمليات الأمنية)
+- عبارات الاستعجال والتهديد التي تتكرر في رسائل الاحتيال (الفصل 17، العنصر البشري والتوعية الأمنية)
+
+<br clear="both">
+
+</div>
+<!-- /about -->
+
+## License
+
+MIT, see [LICENSE](LICENSE).
