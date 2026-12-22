@@ -55,18 +55,18 @@ const URL_PATTERNS = [
 ];
 
 const TEXT_PATTERNS = [
-  { re: /urgent.*action|action.*required/i,    signal: 'Urgency manipulation',        score: 20 },
+  { re: /urgent.*action|action.*required/i,    signal: 'Presses for urgent action',   score: 20 },
   { re: /your account.*suspend|suspend.*account/i, signal: 'Account suspension threat', score: 25 },
-  { re: /click here.{0,20}(now|immediately)/i, signal: 'High-pressure click-bait',    score: 20 },
+  { re: /click here.{0,20}(now|immediately)/i, signal: 'Presses for an immediate click', score: 20 },
   { re: /password.*expire|expire.*password/i,  signal: 'Password expiry lure',        score: 25 },
-  { re: /social security|ssn/i,                signal: 'SSN request — high risk',     score: 35 },
+  { re: /social security|ssn/i,                signal: 'Asks for a social security number', score: 35 },
   { re: /credit card.{0,20}number/i,           signal: 'Credit card harvesting',      score: 35 },
   { re: /bank.*details|routing.*number/i,      signal: 'Banking details request',     score: 30 },
   { re: /you won|you have won|you are selected/i, signal: 'Lottery / prize scam',     score: 25 },
   { re: /confirm.*identity|verify.*identity/i, signal: 'Identity verification lure',  score: 20 },
   { re: /dear (customer|user|member|client)/i, signal: 'Generic salutation (no name)',score: 10 },
   { re: /\b(login|sign.?in).{0,30}(link|here|below)/i, signal: 'Login link prompt',  score: 20 },
-  { re: /do not share.{0,20}password/i,        signal: 'Reverse psychology password', score: 10 },
+  { re: /do not share.{0,20}password/i,        signal: 'Reminder not to share the password', score: 10 },
 ];
 
 // ── Main detection function ───────────────────────────────────────────────────

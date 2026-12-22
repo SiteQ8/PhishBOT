@@ -61,12 +61,7 @@ app.use((err, req, res, _next) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`
-╔═══════════════════════════════════════╗
-║        PhishBOT API  v1.0.0           ║
-║  Listening on http://localhost:${PORT}   ║
-╚═══════════════════════════════════════╝
-  `);
+  console.log(`PhishBOT API 1.0.0, listening on http://localhost:${PORT}`);
 });
 
 module.exports = app;

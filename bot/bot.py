@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """
-PhishBOT: Telegram Phishing Detection Bot
-Scans URLs and text messages via the PhishBOT backend API.
+PhishBOT for Telegram: sends links and messages to the API and answers with the verdict.
 
 Usage:
   1. Set environment variables (see .env.example)
@@ -38,23 +37,18 @@ log = logging.getLogger('PhishBOT')
 
 # ── Verdict helpers ───────────────────────────────────────────────────────────
 
-VERDICT_EMOJI  = { 'clean': '✅', 'suspicious': '⚠️', 'phishing': '🚨' }
-VERDICT_COLOUR = { 'clean': 'GREEN', 'suspicious': 'ORANGE', 'phishing': 'RED' }
-
 def verdict_badge(verdict: str, score: int) -> str:
-    e = VERDICT_EMOJI.get(verdict, '❓')
-    return f"{e} *{verdict.upper()}* (score: {score}/100)"
+    return f"*{verdict.capitalize()}*, {score} of 100"
 
 def signals_text(signals: list) -> str:
     if not signals:
-        return '_No threat signals detected_'
+        return '_Nothing suspicious was found_'
     lines = []
     for s in signals[:8]:
         pts  = s.get('score', 0)
-        icon = '🔴' if pts >= 30 else '🟡' if pts >= 15 else '🟢'
-        lines.append(f"{icon} `{s['signal']}` (+{pts})")
+        lines.append(f"+{pts} `{s['signal']}`")
     if len(signals) > 8:
-        lines.append(f'_...and {len(signals) - 8} more signals_')
+        lines.append(f'_and {len(signals) - 8} more_')
     return '\n'.join(lines)
 
 # ── API client ────────────────────────────────────────────────────────────────
@@ -114,16 +108,16 @@ async def api_summary() -> dict | None:
 
 async def cmd_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     text = (
-        "🎣 *PhishBOT* — Real-time Phishing Detector\n\n"
-        "Send me any *URL*, *email body*, or *suspicious text* and I'll analyse it instantly.\n\n"
-        "*Commands:*\n"
-        "/scan `<url or text>` — Scan specific input\n"
-        "/stats — Detection statistics\n"
-        "/keywords — List active keywords\n"
-        "/addkeyword — Add a keyword (admin)\n"
-        "/help — Show this message\n\n"
-        "_Auto-scan is enabled: I'll check every message automatically._"
+        "*PhishBOT* checks links and messages for phishing.\n\n"
+        "Send a link or paste the text, and the reply says how suspicious it is and why.\n\n"
+        "/scan `<link or text>` checks one thing\n"
+        "/stats shows what has been found so far\n"
+        "/keywords lists the phrases it looks for\n"
+        "/addkeyword adds a word (admins)\n"
+        "/help shows this message"
     )
+    if AUTO_SCAN:
+        text += "\n\n_Messages in this chat are checked as they arrive, and their text is kept in the log of the server._"
     await update.message.reply_text(text, parse_mode='Markdown')
 
 async def cmd_help(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -132,7 +126,7 @@ async def cmd_help(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 async def cmd_scan(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not ctx.args:
         await update.message.reply_text(
-            '⚠️ Usage: `/scan <url or text>`', parse_mode='Markdown'
+            'Usage: `/scan <link or text>`', parse_mode='Markdown'
         )
         return
     input_text = ' '.join(ctx.args)
@@ -141,42 +135,40 @@ async def cmd_scan(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 async def cmd_stats(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     summary = await api_summary()
     if not summary:
-        await update.message.reply_text('❌ Could not fetch stats. Is the API running?')
+        await update.message.reply_text('The statistics did not arrive. Is the API running?')
         return
 
     verdicts = { v['verdict']: v['count'] for v in summary.get('verdicts', []) }
     top_kw   = summary.get('topKeywords', [])
 
     lines = [
-        '📊 *PhishBOT Statistics*\n',
-        f"🚨 Phishing:   `{verdicts.get('phishing', 0)}`",
-        f"⚠️  Suspicious: `{verdicts.get('suspicious', 0)}`",
-        f"✅ Clean:      `{verdicts.get('clean', 0)}`\n",
-        '*Top Triggered Keywords:*',
+        '*Scans so far*\n',
+        f"Phishing: `{verdicts.get('phishing', 0)}`",
+        f"Suspicious: `{verdicts.get('suspicious', 0)}`",
+        f"Clean: `{verdicts.get('clean', 0)}`\n",
+        '*Phrases seen most*',
     ]
     for kw in top_kw[:5]:
-        lines.append(f"  • `{kw['keyword']}` — {kw['hits']} hits [{kw['severity']}]")
+        lines.append(f"`{kw['keyword']}`: {kw['hits']}, {kw['severity']}")
 
     await update.message.reply_text('\n'.join(lines), parse_mode='Markdown')
 
 async def cmd_keywords(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     keywords = await api_list_keywords(25)
     if not keywords:
-        await update.message.reply_text('No keywords found.')
+        await update.message.reply_text('The list is empty.')
         return
 
-    sev_icon = { 'low': '🟢', 'medium': '🟡', 'high': '🔴', 'critical': '💀' }
-    lines = ['🔑 *Active Keywords* (top 25 by hits)\n']
+    lines = ['*Phrases, the 25 seen most*\n']
     for kw in keywords:
-        icon = sev_icon.get(kw['severity'], '❓')
-        lines.append(f"{icon} `{kw['keyword']}` [{kw['category']}] — {kw['hits']} hits")
+        lines.append(f"`{kw['keyword']}`: {kw['severity']}, {kw['category']}, seen {kw['hits']} times")
 
     await update.message.reply_text('\n'.join(lines), parse_mode='Markdown')
 
 async def cmd_addkeyword(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     uid = update.effective_user.id
     if ADMIN_IDS and uid not in ADMIN_IDS:
-        await update.message.reply_text('⛔ Admin only.')
+        await update.message.reply_text('Only an admin can add a word.')
         return
 
     # Format: /addkeyword <keyword> [category] [severity]
@@ -193,17 +185,17 @@ async def cmd_addkeyword(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
     result = await api_add_keyword(keyword, category, severity)
     if not result:
-        await update.message.reply_text('❌ API error. Could not add keyword.')
+        await update.message.reply_text('The API did not answer, so nothing was added.')
         return
 
     results = result.get('results', [])
     if results and results[0].get('status') == 'added':
         await update.message.reply_text(
-            f"✅ Keyword added: `{keyword}` [{category}] [{severity}]",
+            f"Added `{keyword}`, {category}, {severity}.",
             parse_mode='Markdown'
         )
     else:
-        await update.message.reply_text(f"⚠️ Keyword `{keyword}` already exists.", parse_mode='Markdown')
+        await update.message.reply_text(f"`{keyword}` is already in the list.", parse_mode='Markdown')
 
 # ── Auto-scan handler ─────────────────────────────────────────────────────────
 
@@ -224,11 +216,11 @@ async def auto_scan_handler(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await _do_scan(update, text, 'text', 'telegram-auto')
 
 async def _do_scan(update: Update, input_text: str, input_type: str, source: str):
-    msg = await update.message.reply_text('🔍 Scanning...', parse_mode='Markdown')
+    msg = await update.message.reply_text('Checking…', parse_mode='Markdown')
 
     result = await api_scan(input_text, input_type, source)
     if not result:
-        await msg.edit_text('❌ Scan failed. Backend unreachable.')
+        await msg.edit_text('The check failed because the API does not answer.')
         return
 
     verdict   = result.get('verdict', 'unknown')
@@ -238,25 +230,22 @@ async def _do_scan(update: Update, input_text: str, input_type: str, source: str
     scan_id   = result.get('id', '-')
 
     text_lines = [
-        f"🎣 *PhishBOT Analysis*\n",
-        f"*Input:* `{input_text[:80]}{'...' if len(input_text) > 80 else ''}`",
-        f"*Type:* `{result.get('inputType', input_type)}`",
-        f"*Verdict:* {verdict_badge(verdict, score)}\n",
-        '*Signals:*',
+        f"{verdict_badge(verdict, score)}\n",
+        f"`{input_text[:80]}{'…' if len(input_text) > 80 else ''}`\n",
         signals_text(signals),
     ]
 
     if matched:
-        text_lines.append(f'\n*Matched Keywords:* {", ".join(f"`{k}`" for k in matched[:5])}')
+        text_lines.append(f'\nPhrases from the list: {", ".join(f"`{k}`" for k in matched[:5])}')
 
-    text_lines.append(f'\n_Scan ID: {scan_id[:8]}_')
+    text_lines.append(f'\n_Scan {scan_id[:8]}_')
 
     # Inline button for suspicious/phishing
     keyboard = None
     if verdict in ('suspicious', 'phishing'):
         keyboard = InlineKeyboardMarkup([[
-            InlineKeyboardButton('📋 Full Report', callback_data=f'report:{scan_id}'),
-            InlineKeyboardButton('✅ Mark Safe',   callback_data=f'safe:{scan_id}'),
+            InlineKeyboardButton('Full report', callback_data=f'report:{scan_id}'),
+            InlineKeyboardButton('Mark as safe', callback_data=f'safe:{scan_id}'),
         ]])
 
     await msg.edit_text(
@@ -272,13 +261,13 @@ async def callback_handler(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
     if action == 'report':
         await query.message.reply_text(
-            f'🔗 View full report in the PhishBOT Dashboard.\n_Scan ID: `{scan_id}`_',
+            f'Open the Log in the dashboard and look for scan `{scan_id}`',
             parse_mode='Markdown'
         )
     elif action == 'safe':
         await query.edit_message_reply_markup(None)
         await query.message.reply_text(
-            '✅ Marked as safe. The input has been noted.',
+            'Marked as safe in this chat. The log on the server does not change.',
             parse_mode='Markdown'
         )
 
@@ -286,7 +275,7 @@ async def callback_handler(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 def main():
     if not TELEGRAM_TOKEN:
-        log.error('TELEGRAM_TOKEN not set. Copy .env.example → .env and configure.')
+        log.error('TELEGRAM_TOKEN is not set. Copy .env.example to .env and fill it in.')
         return
 
     app = Application.builder().token(TELEGRAM_TOKEN).build()
