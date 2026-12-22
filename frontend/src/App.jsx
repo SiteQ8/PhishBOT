@@ -285,14 +285,15 @@ const RULES = [
   ['Link', 'An IP address where a name should be', 30],
   ['Link', 'One of 17 endings such as .tk, .top and .xyz', 25],
   ['Link', 'An @ sign in the link', 25],
-  ['Link', 'login, account, verify, secure or update in the link', 20],
+  ['Link', 'login, signin, account, verify, secure or update in the link', 20],
   ['Link', 'Encoded characters in the name of the host', 20],
   ['Link', 'Three levels of subdomain or more, many hyphens, a very long part, a link shortener, or a word such as prize', 15],
+  ['Link', 'A server script with parameters, such as .php?', 10],
   ['Text', 'Asks for a card number or a social security number', 35],
   ['Text', 'Asks for bank details', 30],
   ['Text', 'Says the account is suspended, the password expires, or you have won', 25],
   ['Text', 'Presses you to act, to click now, to sign in here or to confirm who you are', 20],
-  ['Text', 'Dear customer, with no name', 10],
+  ['Text', 'Dear customer with no name, or a reminder not to share the password', 10],
   ['Both', 'A phrase from your own list, by its weight', '10 to 45'],
 ];
 
