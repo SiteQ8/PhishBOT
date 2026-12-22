@@ -7,6 +7,9 @@ const WORD = { phishing: 'Phishing', suspicious: 'Suspicious', clean: 'Clean' };
 const KIND = { auto: 'Find out', url: 'Link', text: 'Text', email: 'Email' };
 const COLOUR = { phishing: '#b4234a', suspicious: '#8a5a00', line: '#ddd2e8', soft: '#5f4f70' };
 
+// The API writes the time in UTC, as 2026-12-22 16:19:32
+const when = (t) => new Date(t.replace(' ', 'T') + 'Z').toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+
 const apiFetch = (path, opts = {}) =>
   fetch(`${API}${path}`, { headers: { 'Content-Type': 'application/json' }, ...opts }).then(r => r.json());
 
@@ -139,7 +142,7 @@ function Keywords() {
       {msg && <p className={`said ${msg.kind}`} role="status">{msg.text}</p>}
 
       <div className="listhead">
-        <h2>{keywords.length} phrases</h2>
+        <h2>{keywords.length} {keywords.length === 1 ? 'phrase' : 'phrases'}</h2>
         <input type="search" aria-label="Search the phrases" placeholder="Search" value={search} onChange={e => setSearch(e.target.value)} />
       </div>
       {loading ? <p className="empty">Loading…</p> : keywords.length === 0 ? <p className="empty">No phrase matches.</p> : (
@@ -260,7 +263,7 @@ function Logs() {
               <button className="open" aria-expanded={expanded === log.id} onClick={() => setExpanded(expanded === log.id ? null : log.id)}>
                 <Verdict verdict={log.verdict} score={log.score} />
                 <span className="what">{log.input}</span>
-                <span className="num">{new Date(log.scanned_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                <span className="num">{when(log.scanned_at)}</span>
               </button>
               {expanded === log.id && <div className="more"><p>{log.input}</p><Signals list={log.signals} /></div>}
             </li>
@@ -279,13 +282,13 @@ function Logs() {
 // ---- How it works ----
 
 const RULES = [
-  ['Link', 'The part before the ending is one or two letters away from one of 20 brands', 35],
+  ['Link', 'The part before the ending is one letter away from one of 20 brands, or two when the brand has six letters or more', 35],
   ['Link', 'The brand is written inside a longer name', 30],
   ['Link', 'Cyrillic letters in the link, and 20 more for any letter outside ASCII', 35],
   ['Link', 'An IP address where a name should be', 30],
   ['Link', 'One of 17 endings such as .tk, .top and .xyz', 25],
   ['Link', 'An @ sign in the link', 25],
-  ['Link', 'login, signin, account, verify, secure or update in the link', 20],
+  ['Link', 'login, signin, account, verify, secure or update in the link, as whole words or joined to another, as in securelogin', 20],
   ['Link', 'Encoded characters in the name of the host', 20],
   ['Link', 'Three levels of subdomain or more, many hyphens, a very long part, a link shortener, or a word such as prize', 15],
   ['Link', 'A server script with parameters, such as .php?', 10],

@@ -7,6 +7,8 @@ const helmet     = require('helmet');
 const morgan     = require('morgan');
 const rateLimit  = require('express-rate-limit');
 
+const { version } = require('./package.json');
+
 const app = express();
 const PORT = process.env.PORT || 3001;
 
@@ -46,7 +48,7 @@ app.get('/api/health', (req, res) => {
   res.json({
     success: true,
     service: 'PhishBOT API',
-    version: '1.0.0',
+    version,
     timestamp: new Date().toISOString(),
   });
 });
@@ -61,7 +63,7 @@ app.use((err, req, res, _next) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`PhishBOT API 1.0.0, listening on http://localhost:${PORT}`);
+  console.log(`PhishBOT API ${version}, listening on http://localhost:${PORT}`);
 });
 
 module.exports = app;

@@ -1,8 +1,10 @@
 // db.js: SQLite database initialization and access
 const Database = require('better-sqlite3');
+const fs   = require('fs');
 const path = require('path');
 
-const DB_PATH = path.join(__dirname, 'phishbot.db');
+const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'phishbot.db');
+fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
 const db = new Database(DB_PATH);
 
 // Enable WAL for concurrent reads
@@ -43,7 +45,10 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_keywords_category    ON keywords(category);
 `);
 
-// ── Default keywords seed ─────────────────────────────────────────────────
+// ── What a new database starts with ───────────────────────────────────────
+// Only once: a phrase or a site that you delete does not come back at the next start.
+
+const isNew = db.pragma('user_version', { simple: true }) === 0;
 
 const defaults = [
   // credential harvesting
@@ -72,7 +77,7 @@ const insertKw = db.prepare(`
   VALUES (@keyword, @category, @severity)
 `);
 const seedMany = db.transaction((rows) => rows.forEach(r => insertKw.run(r)));
-seedMany(defaults);
+if (isNew) seedMany(defaults);
 
 // ── Default allowlist ─────────────────────────────────────────────────────
 
@@ -83,6 +88,7 @@ const defaultAllowed = [
 ];
 const insertAl = db.prepare('INSERT OR IGNORE INTO allowlist (domain) VALUES (?)');
 const seedAl   = db.transaction((d) => d.forEach(v => insertAl.run(v)));
-seedAl(defaultAllowed);
+if (isNew) seedAl(defaultAllowed);
+db.pragma('user_version = 1');
 
 module.exports = db;

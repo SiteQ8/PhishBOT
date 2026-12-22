@@ -48,19 +48,21 @@ docker compose up -d                        # API and dashboard
 docker compose --profile telegram up -d     # and the bot
 ```
 
+The database is kept on a volume, so it survives a new build. To open the dashboard from another machine, put its address in `ALLOWED_ORIGIN` and the address of the API in `REACT_APP_API_URL`, both in `.env`, before you build. Without Docker the database is `backend/phishbot.db`, or the file you name in `DB_PATH`.
+
 ## What it looks for
 
 Every sign adds points and the total stops at 100. From 35 the verdict is suspicious, from 70 it is phishing. A link whose site is on the allowlist is clean at once.
 
 | In | Sign | Points |
 |---|---|---|
-| Link | The name is one or two letters away from one of 20 brands, such as `gooogle.tk` | 35 |
+| Link | The name is one letter away from one of 20 brands, or two when the brand has six letters or more, such as `gooogle.tk` | 35 |
 | Link | The brand is written inside a longer name | 30 |
 | Link | Cyrillic letters in the link, and 20 more for any letter outside ASCII | 35 |
 | Link | An IP address where a name should be | 30 |
 | Link | One of 17 endings such as .tk, .top and .xyz | 25 |
 | Link | An @ sign in the link | 25 |
-| Link | login, account, verify, secure or update in the link | 20 |
+| Link | login, account, verify, secure or update in the link, also joined to another word as in `securelogin` | 20 |
 | Link | Encoded characters in the name of the host | 20 |
 | Link | Three levels of subdomain or more, many hyphens, a very long part, a link shortener, or a word such as prize | 15 each |
 | Link | A server script with parameters, such as `.php?` | 10 |
@@ -72,7 +74,9 @@ Every sign adds points and the total stops at 100. From 35 the verdict is suspic
 | Text | A link inside the message, up to five of them | 60% of the score of the link |
 | Both | A phrase from your own list, by its weight: low, medium, high or critical | 10, 20, 30 or 45 |
 
-The list starts with 18 phrases and the allowlist with 10 well known sites. Both are yours to change.
+Words are matched whole: the win in `window` and the now in `know` do not count. The points were different before 1.1.0, see the [changelog](CHANGELOG.md).
+
+The list starts with 18 phrases and the allowlist with 10 well known sites. Both are yours to change. A site on the allowlist covers every name under it: `example.com.kw` covers `portal.example.com.kw`.
 
 ## API
 
@@ -131,12 +135,18 @@ Put the Telegram ids of the admins in `ADMIN_IDS`. When it is empty, anyone in t
 
 ## Limits
 
-- The rules match pieces of words, so `window` earns the points of `win`. Read the reasons, not only the number.
-- The allowlist compares the last two parts of a name, so it cannot hold a site under `.com.kw`, `.gov.kw` or `.co.uk` yet.
-- The phrases and the text rules are in English. Add Arabic phrases to the list for messages in Arabic.
+- A word joined to one the checker does not know, such as `loginxyz`, earns nothing. Read the reasons, not only the number.
+- The phrases and the text rules are in English. Add Arabic phrases to the list for messages in Arabic. They are also found inside a longer word, because Arabic joins و and ال to the word after them.
 - Every scan is kept in the log with the first 500 characters of the text. Tell the members of a chat before you add the bot to it.
 - The API and the dashboard have no sign in. Keep them on a network you trust.
 - A verdict is a hint, not proof. Check with the sender by another way before you act on it.
+
+## Tests
+
+```bash
+cd backend
+npm test
+```
 
 <!-- about -->
 ## The author and the book

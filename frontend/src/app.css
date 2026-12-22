@@ -102,7 +102,7 @@ table { width: 100%; border-collapse: collapse; }
 th { padding: 10px 20px 10px 0; border-bottom: 1px solid var(--edge); color: var(--soft); font-weight: 400; font-size: .9375rem; text-align: left; }
 td { padding: 10px 20px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 th:last-child, td:last-child { padding-right: 0; }
-.r { text-align: right; font-variant-numeric: tabular-nums; }
+.r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .link { min-height: 32px; padding: 0; border: 0; background: none; color: var(--phishing); text-decoration: underline; text-underline-offset: .28em; cursor: pointer; }
 
 .filters { display: flex; flex-wrap: wrap; gap: 0 28px; margin-bottom: 14px; }

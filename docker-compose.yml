@@ -11,7 +11,8 @@ services:
     environment:
       PORT: 3001
       NODE_ENV: production
-      ALLOWED_ORIGIN: "http://localhost:3000"
+      ALLOWED_ORIGIN: ${ALLOWED_ORIGIN:-http://localhost:3000}
+      DB_PATH: /app/data/phishbot.db
     volumes:
       - phishbot_data:/app/data
     restart: unless-stopped
@@ -25,6 +26,8 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        REACT_APP_API_URL: ${REACT_APP_API_URL:-http://localhost:3001}
     container_name: phishbot-ui
     ports:
       - "3000:80"
@@ -41,7 +44,7 @@ services:
       TELEGRAM_TOKEN: ${TELEGRAM_TOKEN}
       API_BASE_URL: http://backend:3001
       ADMIN_IDS: ${ADMIN_IDS:-}
-      AUTO_SCAN: "true"
+      AUTO_SCAN: ${AUTO_SCAN:-true}
     depends_on:
       - backend
     restart: unless-stopped
