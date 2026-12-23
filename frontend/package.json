@@ -15,7 +15,15 @@
   },
   "proxy": "http://localhost:3001",
   "browserslist": {
-    "production": [">0.2%", "not dead"],
-    "development": ["last 1 chrome version"]
+    "production": [
+      ">0.2%",
+      "not dead"
+    ],
+    "development": [
+      "last 1 chrome version"
+    ]
+  },
+  "overrides": {
+    "qs": "^6.16.3"
   }
 }
