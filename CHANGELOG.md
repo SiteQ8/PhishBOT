@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The dashboard is dark and has the look of the page about the tool. What it does has not changed
 - The reasons for a score are in plain words, the same in the API, the dashboard and the bot. A program that reads the old names of the signs has to be changed
 - When the API is silent or refuses a scan, the dashboard and the bot say so. They said that nothing suspicious was found
 

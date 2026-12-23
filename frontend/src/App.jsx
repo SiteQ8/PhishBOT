@@ -5,7 +5,7 @@ import './app.css';
 const API = process.env.REACT_APP_API_URL || 'http://localhost:3001';
 const WORD = { phishing: 'Phishing', suspicious: 'Suspicious', clean: 'Clean' };
 const KIND = { auto: 'Find out', url: 'Link', text: 'Text', email: 'Email' };
-const COLOUR = { phishing: '#b4234a', suspicious: '#8a5a00', line: '#ddd2e8', soft: '#5f4f70' };
+const COLOUR = { phishing: '#f39b57', suspicious: '#dcb665', line: '#7d8c9a', soft: '#bcc7d1', paper: '#242e38' };
 
 // The API writes the time in UTC, as 2026-12-22 16:19:32
 const when = (t) => new Date(t.replace(' ', 'T') + 'Z').toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
@@ -222,9 +222,9 @@ function Dashboard() {
             <AreaChart data={days} margin={{ top: 8, right: 8, bottom: 0, left: -24 }}>
               <XAxis dataKey="day" tickFormatter={d => d.slice(8) + '/' + d.slice(5, 7)} tick={{ fill: COLOUR.soft, fontSize: 13 }} stroke={COLOUR.line} />
               <YAxis allowDecimals={false} tick={{ fill: COLOUR.soft, fontSize: 13 }} stroke={COLOUR.line} />
-              <Tooltip />
-              <Area isAnimationActive={false} dataKey="phishing" name="Phishing" stroke={COLOUR.phishing} fill={COLOUR.phishing} fillOpacity={0.14} strokeWidth={2} />
-              <Area isAnimationActive={false} dataKey="suspicious" name="Suspicious" stroke={COLOUR.suspicious} fill={COLOUR.suspicious} fillOpacity={0.14} strokeWidth={2} />
+              <Tooltip contentStyle={{ background: COLOUR.paper, border: `1px solid ${COLOUR.line}`, borderRadius: 2 }} />
+              <Area isAnimationActive={false} dataKey="phishing" name="Phishing" stroke={COLOUR.phishing} fill={COLOUR.phishing} fillOpacity={0.2} strokeWidth={2} />
+              <Area isAnimationActive={false} dataKey="suspicious" name="Suspicious" stroke={COLOUR.suspicious} fill={COLOUR.suspicious} fillOpacity={0.2} strokeWidth={2} />
             </AreaChart>
           </ResponsiveContainer>
           <div className="keys"><span className="phishing"><b>Phishing</b></span><span className="suspicious"><b>Suspicious</b></span></div>
@@ -380,8 +380,8 @@ export default function App() {
       <header className="top">
         <div className="wrap">
           <div className="brand">
-            <img src="/mark.svg" width="44" height="44" alt="" />
-            <div><h1>PhishBOT</h1><p>Checks links and messages for phishing</p></div>
+            <h1>PhishBOT</h1>
+            <p>Checks links and messages for phishing</p>
           </div>
           <nav className="tabs" aria-label="Pages">
             {Object.keys(TABS).map(t => <button key={t} className={tab === t ? 'on' : ''} aria-current={tab === t ? 'page' : undefined} onClick={() => setTab(t)}>{t}</button>)}

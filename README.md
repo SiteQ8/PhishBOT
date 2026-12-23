@@ -1,15 +1,14 @@
-<!-- logo -->
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="about/logo-dark.svg">
-    <img src="about/logo.svg" height="84" alt="PhishBOT">
-  </picture>
-</p>
-<!-- /logo -->
+# <img src="about/mark.svg" width="36" height="36" alt="" align="center"> PhishBOT
 
-# PhishBOT
+<!-- film -->
+![Ten seconds of a conversation with PhishBOT: a link to a parcel gets 85 of 100 with four reasons, then a message about a suspended account gets 75](about/flow.gif)
 
-PhishBOT checks a link, a message or the text of an email for phishing and says how suspicious it is, with the reasons. It has a REST API that does the work, a web dashboard and a Telegram bot that use it.
+Send it a link on Telegram and it answers with how suspicious it is, and why.
+
+**[How it works](https://github.3li.info/phishbot/)** | [بالعربية](#بالعربية)
+<!-- /film -->
+
+It reads links, messages and the text of emails. A REST API does the work, and a web dashboard and a Telegram bot use it.
 
 It is for a small security team that wants its own checker: the rules are in one file, the phrases are in your own database, and what you paste into the dashboard stays on your server.
 
@@ -56,7 +55,7 @@ Every sign adds points and the total stops at 100. From 35 the verdict is suspic
 
 | In | Sign | Points |
 |---|---|---|
-| Link | The name is one letter away from one of 20 brands, or two when the brand has six letters or more, such as `gooogle.tk` | 35 |
+| Link | The name is one letter away from one of 20 brands, or two when the brand has six letters or more | 35 |
 | Link | The brand is written inside a longer name | 30 |
 | Link | Cyrillic letters in the link, and 20 more for any letter outside ASCII | 35 |
 | Link | An IP address where a name should be | 30 |
@@ -83,21 +82,21 @@ The list starts with 18 phrases and the allowlist with 10 well-known sites. Both
 ```bash
 curl -X POST http://localhost:3001/api/scan \
   -H "Content-Type: application/json" \
-  -d '{"input": "https://paypal-account-verify.tk/login", "type": "auto"}'
+  -d '{"input": "https://parcel-office.example@192.0.2.7/verify.php?id=4417", "type": "auto"}'
 ```
 
 ```json
 {
   "success": true,
   "id": "c81d4e2e-bcf2-4b1a-9b3e-0d6f5c2a7e11",
-  "input": "https://paypal-account-verify.tk/login",
+  "input": "https://parcel-office.example@192.0.2.7/verify.php?id=4417",
   "inputType": "url",
   "verdict": "phishing",
-  "score": 90,
+  "score": 85,
   "signals": [
-    { "signal": "The ending .tk", "score": 25 },
-    { "signal": "The brand paypal inside a longer name", "score": 30 },
-    { "signal": "Many hyphens in the name", "score": 15 },
+    { "signal": "An IP address where a name should be", "score": 30 },
+    { "signal": "An @ sign in the link", "score": 25 },
+    { "signal": "A server script with parameters", "score": 10 },
     { "signal": "A word such as login or verify in the link", "score": 20 }
   ],
   "matchedKw": []
@@ -149,37 +148,31 @@ npm test
 ```
 
 <!-- about -->
-## The author and the book
+## In my textbook
 
-<a href="https://cyberingulf.3li.info/"><img src="about/books-en.webp" width="360" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
+<a href="https://cyberingulf.3li.info/"><img src="about/books-en.webp" width="280" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
 
-PhishBOT is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
+My textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/), takes three things from this tool: the signs of a phishing message with what each of them weighs in chapter 2, a check that a small organisation runs on its own server in chapter 19, and the phrases of urgency and threat in chapter 21.
 
-Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). The list of phrases grows with every new lure, and the phrases it counts most are the ones chosen as examples in the awareness chapter. It adds:
-
-- The signs of a phishing message, each with its weight (chapter 2, Threat Actors and Landmark Incidents)
-- An example of an automatic check that a small organisation runs on its own server (chapter 19, Security Operations, Threat Intelligence and Incident Response)
-- The phrases of urgency and threat that keep coming back in these messages (chapter 21, People, Culture and Workforce)
+PhishBOT is the work of [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait. [My other tools](https://github.3li.info/)
 
 <br clear="both">
 
 <div dir="rtl">
 
-## عن الأداة والكتاب
+## بالعربية
 
-<a href="https://gulfcyber.3li.info/"><img src="about/books-ar.webp" width="360" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
+<!-- film-ar -->
+أرسل إليه الرابط في تيليجرام فيرد عليك بدرجة الاشتباه وأسبابها.
 
-أداة تفحص الرابط أو الرسالة وتبين درجة الاشتباه وأسبابها، ولها واجهة برمجة ولوحة متابعة وبوت في تيليجرام.
+**[شرحها](https://github.3li.info/phishbot/ar/)**
+<!-- /film-ar -->
 
-الأداة من إعداد [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات يقود هندسة الأمن في إحدى كبرى المؤسسات المالية في الكويت، ويرأس لجانا لمخاطر الأمن السيبراني في القطاع المالي في الكويت والخليج العربي.
+<a href="https://gulfcyber.3li.info/"><img src="about/books-ar.webp" width="280" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
 
-تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
+تنتقل من هذه الأداة إلى كتابي [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/) ثلاثة أشياء، هي علامات الرسالة الاحتيالية ووزن كل علامة في الفصل الثاني، ومثال على فحص تشغله جهة صغيرة على خادمها في الفصل الرابع عشر، وعبارات الاستعجال والتهديد في الفصل السابع عشر.
 
-تطول قائمة العبارات مع كل رسالة احتيالية جديدة، وأكثرها ظهورا هي التي تختار للأمثلة في فصل التوعية.
-
-- علامات الرسالة الاحتيالية ووزن كل علامة (الفصل 2، التهديدات والمهاجمون)
-- مثال على فحص آلي تشغله جهة صغيرة على خادمها (الفصل 14، مراقبة الأمن والعمليات الأمنية)
-- عبارات الاستعجال والتهديد التي تتكرر في رسائل الاحتيال (الفصل 17، العنصر البشري والتوعية الأمنية)
+&rlm;PhishBOT من عمل [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات في الكويت، و[هذه بقية أدواتي](https://github.3li.info/ar/).
 
 <br clear="both">
 

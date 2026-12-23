@@ -28,7 +28,8 @@ test('whole words still count, alone or joined to another', () => {
   for (const link of ['https://a.example.org/login', 'https://securelogin.example.org/', 'https://myaccount.example.org/', 'https://paypalupdate.example.org/', 'https://login2.example.org/']) assert.ok(has(link, 'login or verify'), link);
   for (const link of ['https://win-a-prize.example.org/', 'https://freegiftcard.example.org/']) assert.ok(has(link, 'prize'), link);
   assert.ok(has('https://t.co/abc', 'shortener') && has('https://www.bit.ly/abc', 'shortener'));
-  assert.equal(detect('https://paypal-account-verify.tk/login').score, 90);      // the example in the README
+  assert.equal(detect('https://paypal-account-verify.tk/login').score, 90);
+  assert.equal(detect('https://parcel-office.example@192.0.2.7/verify.php?id=4417').score, 85);      // the example in the README
 });
 
 test('no word of the lists is made of two others, so a long name is read quickly', () => {
